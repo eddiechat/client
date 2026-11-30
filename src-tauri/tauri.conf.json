@@ -37,7 +37,7 @@
       "icons/icon.ico"
     ],
     "macOS": {
-      "entitlements": "../entitlements.plist"
+      "entitlements": "../entitlements.developer-id.plist"
     },
     "iOS": {
       "developmentTeam": "HPVXWVJC5Z",

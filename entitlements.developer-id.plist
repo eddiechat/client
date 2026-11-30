@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Entitlements for direct (Developer ID) distribution outside the Mac App Store.
+         Unlike entitlements.plist (App Store), this omits com.apple.application-identifier,
+         which requires an embedded provisioning profile and would stop the app from launching. -->
+
+    <!-- Same sandbox as the App Store build so behavior matches -->
+    <key>com.apple.security.app-sandbox</key>
+    <true/>
+
+    <!-- Outbound network access (IMAP, SMTP, HTTPS, any TCP) -->
+    <key>com.apple.security.network.client</key>
+    <true/>
+</dict>
+</plist>

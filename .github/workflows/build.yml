@@ -78,12 +78,55 @@ jobs:
         with:
           workspaces: src-tauri -> target
 
+      # Sign with a Developer ID certificate and notarize, so the downloaded app opens
+      # without Gatekeeper's "damaged" warning. Skipped (unsigned build) if the
+      # DEVELOPER_ID_CERTIFICATE secret is not configured.
+      - name: Configure macOS signing and notarization
+        if: runner.os == 'macOS'
+        env:
+          DEVELOPER_ID_CERTIFICATE: ${{ secrets.DEVELOPER_ID_CERTIFICATE }}
+          DEVELOPER_ID_CERTIFICATE_PASSWORD: ${{ secrets.DEVELOPER_ID_CERTIFICATE_PASSWORD }}
+          DEVELOPER_ID_SIGNING_IDENTITY: ${{ secrets.DEVELOPER_ID_SIGNING_IDENTITY }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+        run: |
+          if [ -z "$DEVELOPER_ID_CERTIFICATE" ]; then
+            echo "::warning::DEVELOPER_ID_CERTIFICATE secret not set - macOS app will be unsigned and blocked by Gatekeeper"
+            exit 0
+          fi
+
+          # App Store Connect API key used by Tauri for notarization
+          KEY_PATH="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY_ID}.p8"
+          echo -n "$APPLE_API_PRIVATE_KEY" | base64 --decode > "$KEY_PATH"
+
+          {
+            echo "APPLE_CERTIFICATE<<EOF_CERT"
+            echo "$DEVELOPER_ID_CERTIFICATE"
+            echo "EOF_CERT"
+            echo "APPLE_CERTIFICATE_PASSWORD=$DEVELOPER_ID_CERTIFICATE_PASSWORD"
+            echo "APPLE_SIGNING_IDENTITY=$DEVELOPER_ID_SIGNING_IDENTITY"
+            echo "APPLE_API_KEY=$APPLE_API_KEY_ID"
+            echo "APPLE_API_ISSUER=$APPLE_API_ISSUER"
+            echo "APPLE_API_KEY_PATH=$KEY_PATH"
+          } >> "$GITHUB_ENV"
+          echo "Developer ID signing and notarization enabled"
+
       - name: Build Tauri app
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           args: --target ${{ matrix.target }}
+
+      - name: Verify macOS signature and notarization
+        if: runner.os == 'macOS' && env.APPLE_SIGNING_IDENTITY != ''
+        run: |
+          BUNDLE="target/${{ matrix.target }}/release/bundle"
+          APP=$(ls -d "$BUNDLE"/macos/*.app | head -1)
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          spctl --assess --type execute --verbose=2 "$APP"
+          xcrun stapler validate "$APP"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
