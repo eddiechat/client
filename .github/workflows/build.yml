@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - claude/quirky-wright-ok26mm
     tags:
       - "v*"
   workflow_dispatch:
